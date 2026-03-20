@@ -4,29 +4,29 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
-} from 'typeorm';
+} from "typeorm";
 
-@Entity('users')
+@Entity("users")
 export class User {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn("uuid")
   id: string;
 
-  @Column({ type: 'varchar', length: 100, unique: true })
+  @Column({ type: "varchar", length: 100, unique: true })
   username: string;
 
-  @Column({ type: 'varchar', length: 200, nullable: true })
+  @Column({ type: "varchar", length: 200, nullable: true })
   full_name: string;
 
-  @Column({ type: 'varchar', length: 200, nullable: true, unique: true })
+  @Column({ type: "varchar", length: 200, nullable: true, unique: true })
   email: string;
 
-  @Column({ type: 'varchar' })
+  @Column({ type: "varchar" })
   password_hash: string;
 
-  @Column({ type: 'varchar', length: 50, default: 'staff' })
+  @Column({ type: "varchar", length: 50, default: "user" })
   role: string;
 
-  @Column({ type: 'boolean', default: true })
+  @Column({ type: "boolean", default: true })
   is_active: boolean;
 
   @CreateDateColumn()

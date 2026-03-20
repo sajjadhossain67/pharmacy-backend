@@ -25,12 +25,12 @@ Full-stack Point-of-Sale (POS) backend for pharmacies. Exposes a versioned RESTf
 
 ### Architecture
 
-| Layer | Technology | Responsibility |
-|-------|-----------|----------------|
-| API Gateway | NestJS Controllers | Route requests, validate input, return responses |
-| Service Layer | NestJS Services | Business logic, calculations, orchestration |
-| Repository Layer | TypeORM Repositories | Database queries and entity mapping |
-| Database | PostgreSQL | Persistent data storage |
+| Layer            | Technology           | Responsibility                                   |
+| ---------------- | -------------------- | ------------------------------------------------ |
+| API Gateway      | NestJS Controllers   | Route requests, validate input, return responses |
+| Service Layer    | NestJS Services      | Business logic, calculations, orchestration      |
+| Repository Layer | TypeORM Repositories | Database queries and entity mapping              |
+| Database         | PostgreSQL           | Persistent data storage                          |
 
 ---
 
@@ -91,17 +91,17 @@ Local URLs:
 
 ### NPM Scripts
 
-| Script | Command | Description |
-|--------|---------|-------------|
-| Dev server | `npm run start:dev` | Start with hot-reload |
-| Production build | `npm run build` | Compile TypeScript to /dist |
-| Production start | `npm run start:prod` | Run compiled build |
-| Generate migration | `npm run migration:generate -- -n Name` | Auto-generate migration |
-| Run migrations | `npm run migration:run` | Apply pending migrations |
-| Revert migration | `npm run migration:revert` | Rollback last migration |
-| Seed database | `npm run seed` | Insert sample data |
-| Run tests | `npm run test` | Execute unit tests (Jest) |
-| Run e2e tests | `npm run test:e2e` | Execute end-to-end tests |
+| Script             | Command                                 | Description                 |
+| ------------------ | --------------------------------------- | --------------------------- |
+| Dev server         | `npm run start:dev`                     | Start with hot-reload       |
+| Production build   | `npm run build`                         | Compile TypeScript to /dist |
+| Production start   | `npm run start:prod`                    | Run compiled build          |
+| Generate migration | `npm run migration:generate -- -n Name` | Auto-generate migration     |
+| Run migrations     | `npm run migration:run`                 | Apply pending migrations    |
+| Revert migration   | `npm run migration:revert`              | Rollback last migration     |
+| Seed database      | `npm run seed`                          | Insert sample data          |
+| Run tests          | `npm run test`                          | Execute unit tests (Jest)   |
+| Run e2e tests      | `npm run test:e2e`                      | Execute end-to-end tests    |
 
 ---
 
@@ -203,32 +203,37 @@ All endpoints except `/auth/login` require a Bearer JWT token.
 ### Response Envelope
 
 **Success:**
+
 ```json
 {
   "success": true,
   "statusCode": 200,
   "message": "Request completed successfully",
-  "data": { }
+  "data": {}
 }
 ```
 
 **Paginated:**
+
 ```json
 {
   "success": true,
   "statusCode": 200,
-  "data": [ ],
+  "data": [],
   "meta": { "total": 250, "page": 1, "limit": 20, "totalPages": 13 }
 }
 ```
 
 **Error:**
+
 ```json
 {
   "success": false,
   "statusCode": 400,
   "message": "Validation failed",
-  "errors": [{ "field": "phone", "message": "phone must be a valid phone number" }]
+  "errors": [
+    { "field": "phone", "message": "phone must be a valid phone number" }
+  ]
 }
 ```
 
@@ -236,79 +241,126 @@ All endpoints except `/auth/login` require a Bearer JWT token.
 
 ### Authentication
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/auth/login` | No | Login, returns JWT tokens |
-| POST | `/auth/refresh` | Yes | Refresh access token |
-| GET | `/auth/profile` | Yes | Get current user info |
+| Method | Endpoint        | Auth | Description               |
+| ------ | --------------- | ---- | ------------------------- |
+| POST   | `/auth/login`   | No   | Login, returns JWT tokens |
+| POST   | `/auth/refresh` | Yes  | Refresh access token      |
+| GET    | `/auth/profile` | Yes  | Get current user info     |
 
 **Login Request:**
+
 ```json
 { "username": "admin", "password": "admin123" }
 ```
 
 **Login Response:**
+
 ```json
 {
-  "access_token": "eyJ...",
-  "refresh_token": "eyJ...",
-  "expires_in": 3600,
-  "token_type": "Bearer"
+  "success": true,
+  "statusCode": 200,
+  "message": "Request completed successfully",
+  "data": {
+    "access_token": "eyJ...",
+    "refresh_token": "eyJ...",
+    "expires_in": 3600,
+    "token_type": "Bearer",
+    "user": {
+      "id": "uuid",
+      "username": "admin",
+      "full_name": "System Admin",
+      "role": "admin"
+    }
+  }
 }
 ```
+
+### Frontend Integration Notes
+
+- Base API URL: `http://localhost:3000/api/v1`
+- Login endpoint: `POST /auth/login`
+- Use `access_token` in header: `Authorization: Bearer <access_token>`
+- Read token from: `loginResponse.data.data.access_token`
+- Read role from: `loginResponse.data.data.user.role`
+
+Example flow:
+
+```ts
+const loginResponse = await axios.post("/auth/login", credentials);
+const accessToken = loginResponse.data.data.access_token;
+const refreshToken = loginResponse.data.data.refresh_token;
+const role = loginResponse.data.data.user.role;
+
+if (role === "admin") {
+  // Enable admin menu/actions in the UI
+}
+```
+
+Admin-only medicine endpoints (require JWT + admin role):
+
+- `POST /medicines`
+- `PATCH /medicines/:id`
+- `DELETE /medicines/:id`
+
+All authenticated users can still access medicine read endpoints:
+
+- `GET /medicines`
+- `GET /medicines/:id`
+- `GET /medicines/barcode/:code`
 
 ---
 
 ### Medicines
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/medicines` | List with filters & pagination |
-| GET | `/medicines/:id` | Get by ID |
-| GET | `/medicines/barcode/:code` | Get by barcode |
-| POST | `/medicines` | Create new |
-| PATCH | `/medicines/:id` | Update |
-| DELETE | `/medicines/:id` | Soft-delete |
+| Method | Endpoint                   | Description                    |
+| ------ | -------------------------- | ------------------------------ |
+| GET    | `/medicines`               | List with filters & pagination |
+| GET    | `/medicines/:id`           | Get by ID                      |
+| GET    | `/medicines/barcode/:code` | Get by barcode                 |
+| POST   | `/medicines`               | Create new                     |
+| PATCH  | `/medicines/:id`           | Update                         |
+| DELETE | `/medicines/:id`           | Soft-delete                    |
 
 **Query Parameters for GET /medicines:**
 
-| Param | Type | Description | Example |
-|-------|------|-------------|---------|
-| search | string | Name, generic, or barcode | `?search=para` |
-| brand | string | Filter by brand | `?brand=Square` |
-| category | string | Filter by category | `?category=Antibiotic` |
-| stock_status | string | `all\|in_stock\|out_of_stock` | `?stock_status=in_stock` |
-| has_discount | boolean | Has active discount | `?has_discount=true` |
-| page | number | Page number (default: 1) | `?page=2` |
-| limit | number | Items per page (max: 100) | `?limit=50` |
+| Param        | Type    | Description                   | Example                  |
+| ------------ | ------- | ----------------------------- | ------------------------ |
+| search       | string  | Name, generic, or barcode     | `?search=para`           |
+| brand        | string  | Filter by brand               | `?brand=Square`          |
+| category     | string  | Filter by category            | `?category=Antibiotic`   |
+| stock_status | string  | `all\|in_stock\|out_of_stock` | `?stock_status=in_stock` |
+| has_discount | boolean | Has active discount           | `?has_discount=true`     |
+| page         | number  | Page number (default: 1)      | `?page=2`                |
+| limit        | number  | Items per page (max: 100)     | `?limit=50`              |
 
 ---
 
 ### Customers
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/customers` | List with search & pagination |
-| GET | `/customers/:id` | Get by ID |
-| POST | `/customers` | Create new |
-| PATCH | `/customers/:id` | Update |
-| DELETE | `/customers/:id` | Soft-delete |
+| Method | Endpoint         | Description                   |
+| ------ | ---------------- | ----------------------------- |
+| GET    | `/customers`     | List with search & pagination |
+| GET    | `/customers/:id` | Get by ID                     |
+| POST   | `/customers`     | Create new                    |
+| PATCH  | `/customers/:id` | Update                        |
+| DELETE | `/customers/:id` | Soft-delete                   |
 
 ---
 
 ### Orders
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/orders` | List with filters |
-| GET | `/orders/:id` | Get full order with items |
-| POST | `/orders` | Create draft order |
-| PATCH | `/orders/:id` | Update draft order |
-| POST | `/orders/:id/confirm` | Confirm & deduct stock |
-| POST | `/orders/:id/return` | Return & restore stock |
-| DELETE | `/orders/:id` | Cancel draft order |
+| Method | Endpoint              | Description               |
+| ------ | --------------------- | ------------------------- |
+| GET    | `/orders`             | List with filters         |
+| GET    | `/orders/:id`         | Get full order with items |
+| POST   | `/orders`             | Create draft order        |
+| PATCH  | `/orders/:id`         | Update draft order        |
+| POST   | `/orders/:id/confirm` | Confirm & deduct stock    |
+| POST   | `/orders/:id/return`  | Return & restore stock    |
+| DELETE | `/orders/:id`         | Cancel draft order        |
 
 **Create Order Request:**
+
 ```json
 {
   "customer_id": "uuid-optional",
@@ -316,7 +368,7 @@ All endpoints except `/auth/login` require a Bearer JWT token.
     {
       "medicine_id": "uuid",
       "unit": "Pcs",
-      "price": 1.50,
+      "price": 1.5,
       "quantity": 10,
       "discount_percent": 5
     }
@@ -330,19 +382,20 @@ All endpoints except `/auth/login` require a Bearer JWT token.
 
 ### Payments
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/payments` | List all payments |
-| GET | `/payments/:id` | Get by ID |
-| POST | `/payments` | Process payment |
-| GET | `/payments/order/:orderId` | Payments for an order |
+| Method | Endpoint                   | Description           |
+| ------ | -------------------------- | --------------------- |
+| GET    | `/payments`                | List all payments     |
+| GET    | `/payments/:id`            | Get by ID             |
+| POST   | `/payments`                | Process payment       |
+| GET    | `/payments/order/:orderId` | Payments for an order |
 
 **Process Payment Request:**
+
 ```json
 {
   "order_id": "uuid",
   "payment_method": "cash",
-  "input_amount": 100.00
+  "input_amount": 100.0
 }
 ```
 
@@ -351,6 +404,7 @@ All endpoints except `/auth/login` require a Bearer JWT token.
 ## Business Logic
 
 ### Order Total Calculation
+
 ```
 subtotal      = Σ (price × quantity)
 discount_total = Σ (price × quantity × discount_percent / 100)
@@ -359,6 +413,7 @@ total          = subtotal − discount_total + vat_total + adjustment
 ```
 
 ### Payment Change / Due
+
 ```
 paid_amount   = min(input_amount, order.total)
 return_amount = max(0, input_amount − order.total)   // change returned
@@ -367,12 +422,14 @@ status        = due_amount === 0 ? 'completed' : 'pending'
 ```
 
 ### Order Number Format
+
 ```
 ORD-YYYYMMDD-XXXX
 e.g. ORD-20250226-0001
 ```
 
 ### Stock Management
+
 - **Confirm order** → stock decremented per item
 - **Return order** → stock restored per item
 - Insufficient stock throws `400 Bad Request`
@@ -381,10 +438,10 @@ e.g. ORD-20250226-0001
 
 ## Default Credentials
 
-| Username | Password | Role |
-|----------|----------|------|
-| `admin` | `admin123` | admin |
-| `staff` | `staff123` | staff |
+| Username | Password   | Role  |
+| -------- | ---------- | ----- |
+| `admin`  | `admin123` | admin |
+| `staff`  | `staff123` | staff |
 
 > ⚠️ Change these immediately in any production deployment.
 
@@ -406,13 +463,13 @@ e.g. ORD-20250226-0001
 
 ### Recommended Hosting
 
-| Service | Type | Notes |
-|---------|------|-------|
-| Railway.app | PaaS | Easy NestJS + PostgreSQL, free tier |
-| Render.com | PaaS | Auto-deploy from GitHub |
-| Supabase | Managed PostgreSQL | Free managed Postgres with dashboard |
-| DigitalOcean | VPS | Full control, from $6/month |
+| Service      | Type               | Notes                                |
+| ------------ | ------------------ | ------------------------------------ |
+| Railway.app  | PaaS               | Easy NestJS + PostgreSQL, free tier  |
+| Render.com   | PaaS               | Auto-deploy from GitHub              |
+| Supabase     | Managed PostgreSQL | Free managed Postgres with dashboard |
+| DigitalOcean | VPS                | Full control, from $6/month          |
 
 ---
 
-*Vonome Software and Systems | Block B, 2218, Rd no. 3, 13 Shagufta Housing, Dhaka 1216 | 09606-007000*
+_Vonome Software and Systems | Block B, 2218, Rd no. 3, 13 Shagufta Housing, Dhaka 1216 | 09606-007000_
