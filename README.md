@@ -68,6 +68,27 @@ npm run seed
 # API available at: http://localhost:3000/api/v1
 ```
 
+### Windows Quick Start (PowerShell)
+
+```powershell
+# 1. Install dependencies
+npm install
+
+# 2. Create .env from template
+Copy-Item .env.example .env
+
+# 3. Create database (if PostgreSQL tools are available)
+psql -U postgres -c "CREATE DATABASE pharmacy_db;"
+
+# 4. Run backend
+npm run start:dev
+```
+
+Local URLs:
+
+- Backend API: `http://localhost:3000/api/v1`
+- Angular frontend (expected): `http://localhost:4200`
+
 ### NPM Scripts
 
 | Script | Command | Description |
@@ -395,5 +416,3 @@ e.g. ORD-20250226-0001
 ---
 
 *Vonome Software and Systems | Block B, 2218, Rd no. 3, 13 Shagufta Housing, Dhaka 1216 | 09606-007000*
-#   p h a r m a c y - b a c k e n d  
- 
